@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "encryption.h"
+#include "file.h"
 
 void encrypt(char text[])
 {

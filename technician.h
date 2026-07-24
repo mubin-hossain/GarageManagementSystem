@@ -1,6 +1,12 @@
 #ifndef TECHNICIAN_H
 #define TECHNICIAN_H
 
-void technicianMenu();
+int technicianExists(char technicianID[]);
+
+void technicianRegistration();
+void technicianDashboard();
+
+void viewAssignedJobs();
+void completeService();
 
 #endif

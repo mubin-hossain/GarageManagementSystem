@@ -5,6 +5,9 @@
 #include "customer.h"
 #include "encryption.h"
 #include "validation.h"
+#include "service.h"
+#include "file.h"
+#include "session.h"
 
 void generateCustomerID(char id[])
 {
@@ -12,16 +15,13 @@ void generateCustomerID(char id[])
     char line[300];
     int count = 0;
 
-    fp = fopen("users.csv", "r");
+    fp = fopen("customers.csv", "r");
 
     if (fp != NULL)
     {
         while (fgets(line, sizeof(line), fp))
         {
-            if (strncmp(line, "Customer", 8) == 0)
-            {
-                count++;
-            }
+            count++;
         }
 
         fclose(fp);
@@ -34,7 +34,6 @@ void customerRegistration()
 {
     User customer;
 
-    strcpy(customer.role, "Customer");
     generateCustomerID(customer.id);
 
     printf("\n===== Customer Registration =====\n");
@@ -48,8 +47,17 @@ void customerRegistration()
     printf("Enter Date of Birth (DD-MM-YYYY): ");
     scanf("%19s", customer.dob);
 
-    printf("Enter Username: ");
-    scanf("%29s", customer.username);
+    while (1)
+    {
+        printf("Enter Username: ");
+        scanf("%29s", customer.username);
+
+        if (!usernameExists("Customer", customer.username))
+            break;
+
+        printf("\nUsername already exists!\n");
+        printf("Please choose another username.\n\n");
+    }
 
     while (1)
     {
@@ -67,7 +75,7 @@ void customerRegistration()
     encrypt(customer.username);
     encrypt(customer.password);
 
-    fp = fopen("users.csv", "a");
+    fp = fopen("customers.csv", "a");
 
     if (fp == NULL)
     {
@@ -75,8 +83,8 @@ void customerRegistration()
         return;
     }
 
-    fprintf(fp, "%s,%s,%s,%s,%s,%s,%s\n",
-            customer.role,
+    fprintf(fp,
+            "%s,%s,%s,%s,%s,%s\n",
             customer.id,
             customer.name,
             customer.phone,
@@ -87,4 +95,42 @@ void customerRegistration()
     fclose(fp);
 
     printf("\nCustomer Registered Successfully!\n");
+}
+
+void customerDashboard()
+{
+    int choice;
+
+    while (1)
+    {
+        printf("\n==============================\n");
+        printf("    CUSTOMER DASHBOARD\n");
+        printf("==============================\n");
+        printf("Welcome, %s\n", currentUser.name);
+        printf("Customer ID : %s\n", currentUser.id);
+
+        printf("1. Book Service\n");
+        printf("2. View My Bookings\n");
+        printf("3. Logout\n");
+
+        printf("\nEnter Choice : ");
+        scanf("%d", &choice);
+
+        switch (choice)
+        {
+        case 1:
+            customerRequestService();
+            break;
+
+        case 2:
+            viewMyRequests();
+            break;
+
+        case 3:
+            return;
+
+        default:
+            printf("\nInvalid Choice.\n");
+        }
+    }
 }

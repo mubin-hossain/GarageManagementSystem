@@ -4,6 +4,7 @@
 #include "menu.h"
 #include "customer.h"
 #include "auth.h"
+#include "file.h"
 
 void mainMenu()
 {

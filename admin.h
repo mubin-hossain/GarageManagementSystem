@@ -1,6 +1,8 @@
 #ifndef ADMIN_H
 #define ADMIN_H
 
-void adminMenu();
+void adminDashboard();
+void viewCustomers();
+void viewTechnicians();
 
 #endif

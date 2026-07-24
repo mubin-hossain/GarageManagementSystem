@@ -5,16 +5,18 @@
 #include "encryption.h"
 #include "auth.h"
 #include "validation.h"
+#include "admin.h"
+#include "technician.h"
+#include "customer.h"
+#include "file.h"
+#include "session.h"
 
 int verifyUser(char role[], char username[], char password[])
 {
     FILE *fp;
-
     char line[300];
-
     char *token;
 
-    char fileRole[20];
     char fileID[20];
     char fileName[50];
     char filePhone[20];
@@ -22,20 +24,19 @@ int verifyUser(char role[], char username[], char password[])
     char fileUsername[30];
     char filePassword[30];
 
-    fp = fopen("users.csv", "r");
+    if (strcmp(role, "Admin") == 0)
+        fp = fopen("admins.csv", "r");
+    else if (strcmp(role, "Technician") == 0)
+        fp = fopen("technicians.csv", "r");
+    else
+        fp = fopen("customers.csv", "r");
 
     if (fp == NULL)
-    {
         return 0;
-    }
 
     while (fgets(line, sizeof(line), fp))
     {
         token = strtok(line, ",");
-
-        strcpy(fileRole, token);
-
-        token = strtok(NULL, ",");
         strcpy(fileID, token);
 
         token = strtok(NULL, ",");
@@ -56,17 +57,20 @@ int verifyUser(char role[], char username[], char password[])
         decrypt(fileUsername);
         decrypt(filePassword);
 
-        if (strcmp(fileRole, role) == 0 &&
-            strcmp(fileUsername, username) == 0 &&
+        if (strcmp(fileUsername, username) == 0 &&
             strcmp(filePassword, password) == 0)
         {
+            strcpy(currentUser.id, fileID);
+            strcpy(currentUser.name, fileName);
+            strcpy(currentUser.role, role);
+            strcpy(currentUser.username, username);
+
             fclose(fp);
             return 1;
         }
     }
 
     fclose(fp);
-
     return 0;
 }
 
@@ -127,11 +131,12 @@ int updatePassword(char role[], char username[], char dob[], char newPassword[])
     FILE *fp;
     FILE *temp;
 
-    char line[300];
+    char inputFile[30];
+    char tempFile[30];
 
+    char line[300];
     char *token;
 
-    char fileRole[20];
     char fileID[20];
     char fileName[50];
     char filePhone[20];
@@ -141,14 +146,28 @@ int updatePassword(char role[], char username[], char dob[], char newPassword[])
 
     int updated = 0;
 
-    fp = fopen("users.csv", "r");
-
-    if (fp == NULL)
+    if (strcmp(role, "Admin") == 0)
     {
-        return 0;
+        strcpy(inputFile, "admins.csv");
+        strcpy(tempFile, "temp_admin.csv");
+    }
+    else if (strcmp(role, "Technician") == 0)
+    {
+        strcpy(inputFile, "technicians.csv");
+        strcpy(tempFile, "temp_technician.csv");
+    }
+    else
+    {
+        strcpy(inputFile, "customers.csv");
+        strcpy(tempFile, "temp_customer.csv");
     }
 
-    temp = fopen("temp.csv", "w");
+    fp = fopen(inputFile, "r");
+
+    if (fp == NULL)
+        return 0;
+
+    temp = fopen(tempFile, "w");
 
     if (temp == NULL)
     {
@@ -159,10 +178,6 @@ int updatePassword(char role[], char username[], char dob[], char newPassword[])
     while (fgets(line, sizeof(line), fp))
     {
         token = strtok(line, ",");
-
-        strcpy(fileRole, token);
-
-        token = strtok(NULL, ",");
         strcpy(fileID, token);
 
         token = strtok(NULL, ",");
@@ -183,26 +198,18 @@ int updatePassword(char role[], char username[], char dob[], char newPassword[])
         decrypt(fileUsername);
         decrypt(filePassword);
 
-        if (strcmp(fileRole, role) == 0 &&
-            strcmp(fileUsername, username) == 0 &&
+        if (strcmp(fileUsername, username) == 0 &&
             strcmp(fileDOB, dob) == 0)
         {
             strcpy(filePassword, newPassword);
-
-            encrypt(fileUsername);
-            encrypt(filePassword);
-
             updated = 1;
         }
-        else
-        {
-            encrypt(fileUsername);
-            encrypt(filePassword);
-        }
+
+        encrypt(fileUsername);
+        encrypt(filePassword);
 
         fprintf(temp,
-                "%s,%s,%s,%s,%s,%s,%s\n",
-                fileRole,
+                "%s,%s,%s,%s,%s,%s\n",
                 fileID,
                 fileName,
                 filePhone,
@@ -213,8 +220,10 @@ int updatePassword(char role[], char username[], char dob[], char newPassword[])
 
     fclose(fp);
     fclose(temp);
-    remove("users.csv");
-    rename("temp.csv", "users.csv");
+
+    remove(inputFile);
+    rename(tempFile, inputFile);
+
     return updated;
 }
 
@@ -227,7 +236,6 @@ void login(char role[])
 
     char *token;
 
-    char fileRole[20];
     char fileID[20];
     char fileName[50];
     char filePhone[20];
@@ -257,6 +265,20 @@ void login(char role[])
         if (found)
         {
             printf("\nLogin Successful!\n");
+
+            if (strcmp(role, "Admin") == 0)
+            {
+                adminDashboard();
+            }
+            else if (strcmp(role, "Technician") == 0)
+            {
+                technicianDashboard();
+            }
+            else if (strcmp(role, "Customer") == 0)
+            {
+                customerDashboard();
+            }
+
             return;
         }
 
